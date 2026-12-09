@@ -1,0 +1,24 @@
+{
+  "source_banners": {
+    "filename": "баннеры.jpeg",
+    "sha256": "4474dda21a932fe5be7b8320e5ba6cb1e2fb723b09f1cc29647b6e49b2675780",
+    "size": [
+      1493,
+      640
+    ]
+  },
+  "source_panel": {
+    "filename": "панель.jpeg",
+    "sha256": "06beacecc0d0f8e97964a4df6dd973ce102f39440023bf61b0af614e86b17795",
+    "size": [
+      1344,
+      756
+    ]
+  },
+  "notes": [
+    "Cropped user-supplied artwork; originals are unchanged.",
+    "Baked promo marketing copy and news UI labels are excluded.",
+    "Home, mods, profile and settings masks extracted from the supplied panel.",
+    "Other utility icons are vector UI strokes; application icon is unchanged."
+  ]
+}

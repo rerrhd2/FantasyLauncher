@@ -1,0 +1,14 @@
+<RCC>
+  <qresource prefix="/fantasy">
+    <file>hero.png</file>
+    <file>promo.png</file>
+    <file>news-0.png</file>
+    <file>news-1.png</file>
+    <file>news-2.png</file>
+    <file>icons/home.png</file>
+    <file>icons/mods.png</file>
+    <file>icons/profile.png</file>
+    <file>icons/settings.png</file>
+    <file>artwork-manifest.json</file>
+  </qresource>
+</RCC>
