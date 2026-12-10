@@ -72,7 +72,7 @@ int AccountList::findAccountByProfileId(const QString& profileId) const
 {
     for (int i = 0; i < count(); i++) {
         MinecraftAccountPtr account = at(i);
-        if (account->profileId() == profileId) {
+        if (account->profileIdentifier() == profileId) {
             return i;
         }
     }
@@ -109,7 +109,7 @@ void AccountList::addAccount(const MinecraftAccountPtr account)
     connect(account.get(), &MinecraftAccount::activityChanged, this, &AccountList::accountActivityChanged);
 
     // override/replace existing account with the same profileId
-    auto profileId = account->profileId();
+    auto profileId = account->profileIdentifier();
     if (profileId.size()) {
         auto existingAccount = findAccountByProfileId(profileId);
         if (existingAccount != -1) {
@@ -334,6 +334,9 @@ QVariant AccountList::data(const QModelIndex& index, int role) const
                         case AccountType::Offline: {
                             return tr("Offline", "Account type");
                         }
+                        case AccountType::ElyBy: {
+                            return QStringLiteral("Ely.by");
+                        }
                     }
                     return tr("Unknown", "Account type");
                 }
@@ -376,7 +379,7 @@ QVariant AccountList::headerData(int section, [[maybe_unused]] Qt::Orientation o
                 case ProfileNameColumn:
                     return tr("Minecraft username associated with the account.");
                 case TypeColumn:
-                    return tr("Type of the account (MSA or Offline)");
+                    return tr("Type of the account (MSA, Offline or Ely.by)");
                 case StatusColumn:
                     return tr("Current status of the account.");
                 default:
@@ -477,7 +480,7 @@ bool AccountList::loadV3(QJsonObject& root)
         QJsonObject accountObj = accountVal.toObject();
         MinecraftAccountPtr account = MinecraftAccount::loadFromJsonV3(accountObj);
         if (account.get() != nullptr) {
-            auto profileId = account->profileId();
+            auto profileId = account->profileIdentifier();
             if (profileId.size()) {
                 if (findAccountByProfileId(profileId) != -1) {
                     continue;

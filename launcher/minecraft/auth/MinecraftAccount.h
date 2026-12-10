@@ -85,6 +85,8 @@ class MinecraftAccount : public QObject, public Usable {
 
     static MinecraftAccountPtr createBlankMSA();
 
+    static MinecraftAccountPtr createBlankElyBy();
+
     static MinecraftAccountPtr createOffline(const QString& username);
 
     static MinecraftAccountPtr loadFromJsonV3(const QJsonObject& json);
@@ -97,6 +99,8 @@ class MinecraftAccount : public QObject, public Usable {
    public: /* manipulation */
     shared_qobject_ptr<AuthFlow> login(bool useDeviceCode = false);
 
+    shared_qobject_ptr<AuthFlow> loginElyBy(ElyBy::Credentials credentials);
+
     shared_qobject_ptr<AuthFlow> refresh();
 
     shared_qobject_ptr<AuthFlow> currentTask();
@@ -107,6 +111,14 @@ class MinecraftAccount : public QObject, public Usable {
     QString accessToken() const { return data.accessToken(); }
 
     QString profileId() const { return data.profileId(); }
+
+    // Existing Microsoft/offline instance bindings remain unchanged. Alternate
+    // providers have a namespace so the same UUID never replaces an MSA account.
+    QString profileIdentifier() const
+    {
+        const auto id = profileId();
+        return data.type == AccountType::ElyBy && !id.isEmpty() ? "elyby:" + id : id;
+    }
 
     QString profileName() const { return data.profileName(); }
 
@@ -128,6 +140,9 @@ class MinecraftAccount : public QObject, public Usable {
             } break;
             case AccountType::Offline: {
                 return "offline";
+            } break;
+            case AccountType::ElyBy: {
+                return "mojang";  // Minecraft's Yggdrasil session type, not "elyby".
             } break;
             default: {
                 return "unknown";

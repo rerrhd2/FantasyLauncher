@@ -81,7 +81,9 @@ try {
     $log = "OUT:`r`n" + $stdout.GetAwaiter().GetResult() + "`r`nERR:`r`n" + $stderr.GetAwaiter().GetResult()
     [IO.File]::WriteAllText($logPath, $log, (New-Object Text.UTF8Encoding($false)))
     $report = if (Test-Path -LiteralPath $reportPath) { Get-Content -Raw -LiteralPath $reportPath | ConvertFrom-Json } else { $null }
-    $checks = if ($report) { @($report.checks) } else { @() }
+    # Wrap the whole conditional so an absent report remains an empty array,
+    # not $null (which has no Count property under StrictMode).
+    $checks = @(if ($report) { $report.checks })
     $failedChecks = @($checks | Where-Object { !$_.passed })
     $result = [ordered]@{
         exe = $exe; data = $data; disposable_marker = $marker; exit_code = $process.ExitCode

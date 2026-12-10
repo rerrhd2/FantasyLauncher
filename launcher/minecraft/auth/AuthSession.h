@@ -23,6 +23,10 @@ struct AuthSession {
     QString uuid;
     // 'msa' or 'offline', depending on account type
     QString user_type;
+    // Runtime-only provider identity. Never infer the provider from a username
+    // or Minecraft's user_type; Ely.by uses a normal "mojang" Yggdrasil session.
+    QString account_id;
+    bool ely_by = false;
     // the actual launch mode for this session
     LaunchMode launchMode;
 };

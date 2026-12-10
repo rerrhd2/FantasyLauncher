@@ -36,6 +36,8 @@
  */
 
 #include "MinecraftInstance.h"
+
+#include "minecraft/auth/ElyByInjectorTask.h"
 #include "Application.h"
 #include "BuildConfig.h"
 #include "Json.h"
@@ -1229,6 +1231,12 @@ LaunchTask* MinecraftInstance::createLaunchTask(AuthSessionPtr session, Minecraf
         }
     } else {
         process->appendStep(makeShared<EnsureOfflineLibraries>(pptr, this));
+    }
+
+    // Only Ely.by sessions require the separately downloaded Java agent.
+    if (session->ely_by && session->launchMode == LaunchMode::Normal) {
+        process->appendStep(makeShared<TaskStepWrapper>(
+            pptr, makeShared<ElyByInjectorTask>(APPLICATION->metacache()->getBasePath("libraries"))));
     }
 
     // if there are any jar mods

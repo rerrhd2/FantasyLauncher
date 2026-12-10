@@ -8,7 +8,16 @@ ClaimAccount::ClaimAccount(LaunchTask* parent, AuthSessionPtr session) : LaunchS
 {
     if (session->launchMode == LaunchMode::Normal) {
         auto accounts = APPLICATION->accounts();
-        m_account = accounts->getAccountByProfileName(session->player_name);
+        if (session->account_id.isEmpty()) {
+            m_account = accounts->getAccountByProfileName(session->player_name);
+        } else {
+            for (int i = 0; i < accounts->count(); ++i) {
+                if (accounts->at(i)->internalId() == session->account_id) {
+                    m_account = accounts->at(i);
+                    break;
+                }
+            }
+        }
     }
 }
 

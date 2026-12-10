@@ -20,6 +20,8 @@ QString AuthSession::serializeUserProperties()
 
 bool AuthSession::MakeOffline(QString offline_playername)
 {
+    ely_by = false;
+    account_id.clear();
     session = "-";
     access_token = "0";
     player_name = offline_playername;
@@ -28,6 +30,8 @@ bool AuthSession::MakeOffline(QString offline_playername)
 
 void AuthSession::MakeDemo(QString name, QString u)
 {
+    ely_by = false;
+    account_id.clear();
     uuid = u;
     session = "-";
     access_token = "0";

@@ -89,6 +89,13 @@ MinecraftAccountPtr MinecraftAccount::createOffline(const QString& username)
     return account;
 }
 
+MinecraftAccountPtr MinecraftAccount::createBlankElyBy()
+{
+    auto account = makeShared<MinecraftAccount>();
+    account->data.type = AccountType::ElyBy;
+    return account;
+}
+
 QJsonObject MinecraftAccount::saveToJson() const
 {
     return data.saveState();
@@ -133,6 +140,17 @@ shared_qobject_ptr<AuthFlow> MinecraftAccount::refresh()
 
     m_currentTask.reset(new AuthFlow(&data, AuthFlow::Action::Refresh));
 
+    connect(m_currentTask.get(), &Task::succeeded, this, &MinecraftAccount::authSucceeded);
+    connect(m_currentTask.get(), &Task::failed, this, &MinecraftAccount::authFailed);
+    connect(m_currentTask.get(), &Task::aborted, this, [this] { authFailed(tr("Aborted")); });
+    emit activityChanged(true);
+    return m_currentTask;
+}
+
+shared_qobject_ptr<AuthFlow> MinecraftAccount::loginElyBy(ElyBy::Credentials credentials)
+{
+    Q_ASSERT(data.type == AccountType::ElyBy && !m_currentTask);
+    m_currentTask.reset(new AuthFlow(&data, AuthFlow::Action::Login, std::move(credentials)));
     connect(m_currentTask.get(), &Task::succeeded, this, &MinecraftAccount::authSucceeded);
     connect(m_currentTask.get(), &Task::failed, this, &MinecraftAccount::authFailed);
     connect(m_currentTask.get(), &Task::aborted, this, [this] { authFailed(tr("Aborted")); });
@@ -251,6 +269,8 @@ void MinecraftAccount::fillSession(AuthSessionPtr session)
         session->uuid = uuidFromUsername(session->player_name).toString(QUuid::Id128);
     // 'legacy' or 'mojang', depending on account type
     session->user_type = typeString();
+    session->account_id = internalId();
+    session->ely_by = data.type == AccountType::ElyBy;
     if (!session->access_token.isEmpty()) {
         session->session = "token:" + data.accessToken() + ":" + data.profileId();
     } else {

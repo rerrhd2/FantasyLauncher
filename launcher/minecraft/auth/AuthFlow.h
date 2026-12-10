@@ -7,7 +7,10 @@
 
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/AuthStep.h"
+#include "minecraft/auth/ElyBy.h"
 #include "tasks/Task.h"
+
+class QNetworkAccessManager;
 
 class AuthFlow : public Task {
     Q_OBJECT
@@ -15,7 +18,8 @@ class AuthFlow : public Task {
    public:
     enum class Action { Refresh, Login, DeviceCode };
 
-    explicit AuthFlow(AccountData* data, Action action = Action::Refresh);
+    explicit AuthFlow(AccountData* data, Action action = Action::Refresh, ElyBy::Credentials credentials = {},
+                      QNetworkAccessManager* network = nullptr);
     virtual ~AuthFlow() = default;
 
     void executeTask() override;

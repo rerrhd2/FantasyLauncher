@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Real Application/MainWindow integration, using a required disposable --dir.
 #include "Application.h"
+#include "ui/dialogs/ElyByLoginDialog.h"
+#include "ui/pages/global/AccountListPage.h"
 #include "ui/MainWindow.h"
 #include "ui/instanceview/InstanceView.h"
 #include "ui/widgets/FantasyHome.h"
 
+#include <QAction>
 #include <QDialog>
 #include <QDir>
 #include <QFile>
@@ -12,6 +15,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QStandardItemModel>
@@ -26,6 +30,15 @@ public:
     using QObject::QObject;
     bool eventFilter(QObject* object, QEvent* event) override
     {
+        // The release checkout itself lives in %TEMP%. Dismiss only Prism's
+        // expected temp-instance warning in this opt-in disposable test; never
+        // suppress arbitrary application/authentication errors.
+        if (event->type() == QEvent::Show) {
+            if (auto* message = qobject_cast<QMessageBox*>(object);
+                message && message->text().startsWith("Your instance folder is in a temporary folder:")) {
+                QTimer::singleShot(0, message, &QDialog::accept);
+            }
+        }
         if (event->type() == QEvent::Show && QByteArray(object->metaObject()->className()) == "SetupWizard") {
             if (auto* dialog = qobject_cast<QDialog*>(object)) QTimer::singleShot(0, dialog, &QDialog::reject);
         }
@@ -190,12 +203,30 @@ int main(int argc, char** argv)
             modalCheck("fantasyNews2", "QDialog", "news-java");
             modalCheck("fantasyNav4", "", "real-Prism-settings");
             modalCheck("fantasyNav2", "", "real-Prism-accounts");
+            {
+                AccountListPage accountsPage;
+                auto* elyAction = accountsPage.findChild<QAction*>("actionAddElyBy");
+                auto* microsoftAction = accountsPage.findChild<QAction*>("actionAddMicrosoft");
+                check(elyAction && elyAction->isEnabled() && microsoftAction && !microsoftAction->isEnabled(),
+                      "Ely.by add-account action enabled; original Microsoft setting unchanged");
+                bool seen = false;
+                QTimer::singleShot(100, &accountsPage, [&] {
+                    if (auto* dialog = qobject_cast<ElyByLoginDialog*>(QApplication::activeModalWidget())) {
+                        seen = dialog->isVisible();
+                        dialog->grab().save(QDir(dataPath).filePath("elyby-login.png"));
+                        QMetaObject::invokeMethod(dialog, "reject");
+                    }
+                });
+                if (elyAction)
+                    elyAction->trigger();
+                check(seen && !QApplication::activeModalWidget(), "real account page opens/cancels Ely.by login without credentials");
+            }
             check(main->isVisible(), "main window remains usable after dialogs");
         }
         main->close();
         QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     }
-    QJsonObject report{{"scope", "Real Application/MainWindow and dialogs; no Minecraft launch or authentication changes."},
+    QJsonObject report{{"scope", "Real Application/MainWindow and dialogs; disposable data only, no live login or Minecraft launch."},
                        {"data", app.dataRoot()}, {"checks", checks}, {"failures", failures}, {"passed", failures == 0}};
     QFile output(reportPath);
     if (!output.open(QIODevice::WriteOnly)) return 65;

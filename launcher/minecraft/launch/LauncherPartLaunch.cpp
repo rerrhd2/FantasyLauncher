@@ -42,6 +42,8 @@
 #include "FileSystem.h"
 #include "launch/LaunchTask.h"
 #include "minecraft/MinecraftInstance.h"
+#include "minecraft/PackProfile.h"
+#include "minecraft/auth/ElyBy.h"
 
 #if defined(Q_OS_LINUX) && defined(ENABLE_GAMEMODE)
 #include "gamemode_client.h"
@@ -93,6 +95,18 @@ void LauncherPartLaunch::executeTask()
 
     m_launchScript = instance->createLaunchScript(m_session, m_targetToJoin);
     QStringList args = instance->javaArguments();
+    if (m_session && m_session->ely_by && m_session->launchMode == LaunchMode::Normal) {
+        const auto version = instance->getPackProfile()->getComponentVersion("net.minecraft");
+        if (instance->getLauncher() == "legacy" || !ElyBy::supportsVersion(version)) {
+            emitFailed(tr("Скины Ely.by через authlib-injector поддерживаются для стабильных версий Minecraft 1.7.10 и новее. Эта версия не поддержана."));
+            return;
+        }
+        QString error;
+        if (!ElyBy::appendInjectorArguments(args, ElyBy::injectorPath(APPLICATION->metacache()->getBasePath("libraries")), error)) {
+            emitFailed(error);
+            return;
+        }
+    }
     QString allArgs = args.join(" ");
     emit logLine("Java arguments:\n  " + m_parent->censorPrivateInfo(allArgs) + "\n", MessageLevel::Launcher);
 

@@ -4,6 +4,7 @@
 
 #include "minecraft/auth/AccountData.h"
 #include "minecraft/auth/steps/EntitlementsStep.h"
+#include "minecraft/auth/steps/ElyByAuthStep.h"
 #include "minecraft/auth/steps/GetSkinStep.h"
 #include "minecraft/auth/steps/LauncherLoginStep.h"
 #include "minecraft/auth/steps/MSADeviceCodeStep.h"
@@ -17,7 +18,7 @@
 
 #include <Application.h>
 
-AuthFlow::AuthFlow(AccountData* data, Action action) : Task(), m_data(data)
+AuthFlow::AuthFlow(AccountData* data, Action action, ElyBy::Credentials credentials, QNetworkAccessManager* network) : Task(), m_data(data)
 {
     if (data->type == AccountType::MSA) {
         if (action == Action::DeviceCode) {
@@ -36,6 +37,9 @@ AuthFlow::AuthFlow(AccountData* data, Action action) : Task(), m_data(data)
         m_steps.append(makeShared<EntitlementsStep>(m_data));
         m_steps.append(makeShared<MinecraftProfileStep>(m_data));
         m_steps.append(makeShared<GetSkinStep>(m_data));
+    } else if (data->type == AccountType::ElyBy) {
+        setAbortable(true);
+        m_steps.append(makeShared<ElyByAuthStep>(m_data, action == Action::Refresh, std::move(credentials), network));
     }
     changeState(AccountTaskState::STATE_CREATED);
 }
@@ -48,6 +52,12 @@ void AuthFlow::succeed()
 
 void AuthFlow::executeTask()
 {
+    // Ely.by credentials are deliberately discarded after one attempt. An
+    // exhausted step list must not turn a restarted failed login into success.
+    if (m_data->type == AccountType::ElyBy && m_taskState != AccountTaskState::STATE_CREATED) {
+        changeState(AccountTaskState::STATE_FAILED_SOFT, tr("Повторите вход Ely.by новой попыткой. Повторное использование завершённой задачи входа запрещено."));
+        return;
+    }
     changeState(AccountTaskState::STATE_WORKING, tr("Initializing"));
     nextStep();
 }

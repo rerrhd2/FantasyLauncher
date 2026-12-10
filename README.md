@@ -9,6 +9,16 @@
 - **Source download:** `FantasyLauncher-Source.zip`, or the repository source
 - **License:** GPL-3.0; existing Prism, MultiMC, PolyMC and third-party notices are preserved in `LICENSE` and `COPYING.md`
 
+### Unreleased: Ely.by accounts and in-game skins
+
+The source after `v1.1.0` adds **Аккаунты → Добавить Ely.by**, including 2FA,
+session refresh and a checksum-pinned `authlib-injector` Java agent for Ely.by
+launches. Microsoft/offline behavior is not replaced. The original fork already
+disables its Microsoft add-account button; this integration leaves that as-is.
+See [usage, security and verification limits](docs/ELYBY.md). A successful live
+Ely.by login and in-game skin render require a user-owned account and have not
+been verified. Existing `v1.1.0` release archives do not contain this addition.
+
 ## Fantasy interface
 
 Fantasy replaces the presentation with a frameless **1040 × 640** dark window. The original size remains user-resizable. Layout, typography, accent colors, rounded cards and transparent corners are implemented in `launcher/ui/widgets/FantasyHome.cpp`. The main layout uses a **1fr / 310px** split.

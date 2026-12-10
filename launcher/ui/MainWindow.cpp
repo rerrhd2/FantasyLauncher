@@ -581,7 +581,7 @@ void MainWindow::syncFantasyState()
     if (preparing && m_fantasyTask) m_fantasyHome->setLaunchProgress(m_fantasyTask->getProgress(), m_fantasyTask->getTotalProgress());
     const auto account = APPLICATION->accounts()->defaultAccount();
     m_fantasyHome->setProfile(account ? account->displayName() : QString(), account ? account->getFace() : QPixmap(),
-                              account && account->accountType() == AccountType::MSA && !account->isActive());
+                              account && account->accountType() != AccountType::Offline && !account->isActive());
 }
 
 void MainWindow::watchFantasyTask(Task* task)
@@ -843,7 +843,7 @@ void MainWindow::repopulateAccountsMenu()
     auto accounts = APPLICATION->accounts();
     MinecraftAccountPtr defaultAccount = accounts->defaultAccount();
 
-    bool canChangeSkin = defaultAccount && (defaultAccount->accountType() == AccountType::MSA) && !defaultAccount->isActive();
+    bool canChangeSkin = defaultAccount && defaultAccount->accountType() != AccountType::Offline && !defaultAccount->isActive();
     ui->actionManageSkins->setEnabled(canChangeSkin);
 
     QString active_profileId = "";
@@ -1630,6 +1630,10 @@ void MainWindow::on_actionManageSkins_triggered()
 {
     auto account = APPLICATION->accounts()->defaultAccount();
 
+    if (account && account->accountType() == AccountType::ElyBy && !account->isActive()) {
+        DesktopServices::openUrl(ElyBy::skinManagementUrl());
+        return;
+    }
     if (account && (account->accountType() == AccountType::MSA) && !account->isActive()) {
         SkinManageDialog dialog(this, account);
         dialog.exec();

@@ -505,7 +505,7 @@ void MinecraftSettingsWidget::saveSettings()
             if (accountIndex != -1) {
                 const MinecraftAccountPtr account = APPLICATION->accounts()->at(accountIndex);
                 if (account != nullptr) {
-                    settings->set("InstanceAccountId", account->profileId());
+                    settings->set("InstanceAccountId", account->profileIdentifier());
                 }
             }
         } else {

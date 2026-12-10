@@ -45,6 +45,7 @@
 #include "ui/InstanceWindow.h"
 #include "ui/dialogs/CustomMessageBox.h"
 #include "ui/dialogs/MSALoginDialog.h"
+#include "ui/dialogs/ElyByLoginDialog.h"
 #include "ui/dialogs/ProfileSelectDialog.h"
 #include "ui/dialogs/ProfileSetupDialog.h"
 #include "ui/dialogs/ProgressDialog.h"
@@ -235,12 +236,32 @@ void LaunchController::login()
         return;
     }
 
+    if (m_accountToUse->accountType() == AccountType::ElyBy && m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->isInUse()) {
+        // This fork's normal mode does not otherwise refresh accounts on launch.
+        // Never start Ely.by with an unchecked/expired token or silently turn it
+        // into an offline identity. Leave Microsoft/offline behavior unchanged.
+        auto flow = m_accountToUse->refresh();
+        ProgressDialog progress(m_parentWidget);
+        progress.setWindowTitle(tr("Ely.by"));
+        progress.showSkipButton(tr("Отмена"));
+        if (progress.execWithTask(flow.get()) != QDialog::Accepted) {
+            if (flow->getState() == Task::State::AbortedByUser) {
+                emitAborted();
+                return;
+            }
+            if (!reauthenticateAccount(m_accountToUse, flow->failReason())) {
+                emitFailed(tr("Вход Ely.by не выполнен. Minecraft не запущен."));
+                return;
+            }
+        }
+    }
+
     m_session = std::make_shared<AuthSession>();
     m_session->launchMode = m_actualLaunchMode;
     m_accountToUse->fillSession(m_session);
 
     if (m_accountToUse->accountType() != AccountType::Offline) {
-        if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile()) {
+        if (m_actualLaunchMode == LaunchMode::Normal && !m_accountToUse->hasProfile() && m_accountToUse->accountType() != AccountType::ElyBy) {
             // Now handle setting up a profile name here...
             if (ProfileSetupDialog dialog(m_accountToUse, m_parentWidget); dialog.exec() != QDialog::Accepted) {
                 emitAborted();
@@ -273,6 +294,22 @@ bool LaunchController::reauthenticateAccount(const MinecraftAccountPtr& account,
     if (button == QMessageBox::StandardButton::Yes) {
         auto* accounts = APPLICATION->accounts();
         const bool isDefault = accounts->defaultAccount() == account;
+        if (account->accountType() == AccountType::ElyBy) {
+            if (auto replacement = ElyByLoginDialog::newAccount(m_parentWidget)) {
+                // Reauthentication may not switch the selected instance's identity.
+                if (replacement->profileIdentifier() != account->profileIdentifier()) {
+                    QMessageBox::warning(m_parentWidget, tr("Ely.by"), tr("Войдите в тот же аккаунт Ely.by или выберите другой аккаунт перед запуском."));
+                    return false;
+                }
+                accounts->addAccount(replacement);
+                if (isDefault)
+                    accounts->setDefaultAccount(replacement);
+                if (m_accountToUse == account)
+                    m_accountToUse = replacement;
+                return true;
+            }
+            return false;
+        }
         if (account->accountType() == AccountType::MSA) {
             auto newAccount = MSALoginDialog::newAccount(m_parentWidget);
 
@@ -329,7 +366,8 @@ void LaunchController::launchInstance()
         online_mode = "online";
 
         // Prepend Server Status
-        const QStringList servers = { "login.microsoftonline.com", "session.minecraft.net", "textures.minecraft.net", "api.mojang.com" };
+        const QStringList servers = m_session->ely_by ? QStringList{ "authserver.ely.by", "account.ely.by", "ely.by" }
+                                                    : QStringList{ "login.microsoftonline.com", "session.minecraft.net", "textures.minecraft.net", "api.mojang.com" };
 
         m_launcher->prependStep(makeShared<PrintServers>(m_launcher, servers));
     } else {
