@@ -16,6 +16,7 @@
 
 #include "Application.h"
 #include "BuildConfig.h"
+#include "icons/RemoteIconCache.h"
 #include "settings/SettingsObject.h"
 
 #include "minecraft/mod/ResourceFolderModel.h"
@@ -99,7 +100,7 @@ auto ResourceModel::data(const QModelIndex& index, int role) const -> QVariant
                     return iconOrNone.value();
                 }
 
-                return QIcon::fromTheme("screenshot-placeholder");
+                return RemoteIconCache::placeholder();
             }
             return {};
         }
@@ -345,6 +346,7 @@ void ResourceModel::clearData()
 {
     beginResetModel();
     m_packs.clear();
+    m_failedIconActions.clear();
     endResetModel();
 }
 
@@ -384,14 +386,12 @@ std::optional<ResourceAPI::SortingMethod> ResourceModel::getCurrentSortingMethod
 
 std::optional<QIcon> ResourceModel::getIcon(const QModelIndex& index, const QUrl& url)
 {
+    if (url.isEmpty() || !index.isValid())
+        return {};
+    const auto pixmapKey = "fantasy-icon-v2:" + url.toString();
     QPixmap pixmap;
-    if (QPixmapCache::find(url.toString(), &pixmap)) {
+    if (QPixmapCache::find(pixmapKey, &pixmap) && !pixmap.isNull()) {
         return { pixmap };
-    }
-
-    if (!m_currentIconJob) {
-        m_currentIconJob.reset(new NetJob("IconJob", APPLICATION->network()));
-        m_currentIconJob->setAskRetry(false);
     }
 
     if (m_currentlyRunningIconActions.contains(url)) {
@@ -401,31 +401,23 @@ std::optional<QIcon> ResourceModel::getIcon(const QModelIndex& index, const QUrl
         return {};
     }
 
-    auto cacheEntry = APPLICATION->metacache()->resolveEntry(
-        metaEntryBase(),
-        QString("logos/%1").arg(QString(QCryptographicHash::hash(url.toEncoded(), QCryptographicHash::Algorithm::Sha1).toHex())));
-    auto iconFetchAction = Net::ApiRequest::makeCached(url, cacheEntry);
-
-    auto fullFilePath = cacheEntry->getFullPath();
-    connect(iconFetchAction.get(), &Task::succeeded, this, [this, url, fullFilePath, index] {
-        auto icon = QIcon(fullFilePath);
-        QPixmapCache::insert(url.toString(), icon.pixmap(icon.actualSize({ 64, 64 })));
-
-        m_currentlyRunningIconActions.remove(url);
-
-        emit dataChanged(index, index, { Qt::DecorationRole });
-    });
-    connect(iconFetchAction.get(), &Task::failed, this, [this, url] {
-        m_currentlyRunningIconActions.remove(url);
-        m_failedIconActions.insert(url);
-    });
-
     m_currentlyRunningIconActions.insert(url);
-
-    m_currentIconJob->addNetAction(iconFetchAction);
-    if (!m_currentIconJob->isRunning()) {
-        QMetaObject::invokeMethod(m_currentIconJob.get(), &NetJob::start);
-    }
+    const auto pack = m_packs.at(index.row());
+    auto sources = RemoteIconCache::urls(url.toString(), pack->logoUrlFallbacks);
+    RemoteIconCache::applicationInstance()->request(metaEntryBase(), sources, this, [this, url, pixmapKey](const auto& result) {
+        m_currentlyRunningIconActions.remove(url);
+        if (result.image.isNull()) {
+            m_failedIconActions.insert(url);
+        } else {
+            QPixmapCache::insert(pixmapKey, QPixmap::fromImage(result.image));
+        }
+        // A search/model reset may have happened while the icon was downloading.
+        // Update current rows, never a QModelIndex captured before that reset.
+        for (int row = 0; row < m_packs.size(); ++row) {
+            if (QUrl(m_packs.at(row)->logoUrl) == url)
+                emit dataChanged(this->index(row), this->index(row), { Qt::DecorationRole });
+        }
+    });
 
     return {};
 }

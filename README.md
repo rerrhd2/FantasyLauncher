@@ -63,6 +63,10 @@ Minecraft 1.17 commonly needs Java 16/17; check the instance requirements. Verif
 
 Requirements: Visual Studio 2022 Build Tools (x64 C++), Qt **6.8.3** `msvc2022_64`, JDK **17**, vcpkg, CMake/Ninja, Windows x64. Qt/Prism authentication configuration supplied by the original project still applies; no secrets are included.
 
+The current source also requires Qt **Svg**, **libwebp** (including demux) and
+**libavif/dav1d**. The native dependencies are declared in `vcpkg.json`; no Qt
+WebP/AVIF image plugins are required by the shared icon decoder.
+
 ```cmd
 cd C:\path\to\FantasyLauncher
 ```
@@ -105,24 +109,36 @@ Desktop\FantasyLauncher-Portable.zip.sha256
 - `launcher/ui/MainWindow.cpp`, `MainWindow.h` — Fantasy/Prism integration, embedded instance manager, real `Application::launch` / `LaunchController`, task progress
 - `launcher/ui/instanceview/InstanceView.cpp`, `InstanceView.h` — Prism instance view, extended selection and rubber band
 - `launcher/resources/fantasy/` — local Fantasy artwork and resource registration
+- `launcher/icons/IconImage.*`, `RemoteIconCache.*` — shared validated icon decoding/cache for Modrinth and CurseForge
 - `program_info/CMakeLists.txt` — displayed name; internal binary name preserved
 - `Build-Fantasy.cmd`, `Configure-Fantasy.cmd`, `Package-Fantasy.ps1`, `Start-Fantasy.cmd`
 - `FANTASY-README.md` — detailed Fantasy integration notes and automated checks
 - `tests/fantasy/` — Fantasy UI, real application, selection, packaging and managed Java tests
 - `tools/fantasy/extract_artwork.py` — deterministic extraction from supplied artwork references
 
-## Verification in this release
+## Current source verification — 2026-12-10
 
-Completed on Windows x64 against the existing Release build:
+The shared icon patch is in the source branch. **The existing `v1.0.0` release
+assets have not been rebuilt or replaced with this patch.** Do not assume the
+downloadable portable ZIP contains the current source fixes.
 
-- Full Release rebuild: **PASS**
-- Full `CTest` run: **23/23 PASS** (this full run was completed before the latest changes; it was not rerun after every final edit)
-- Fantasy UI smoke: **PASS** for layout, resources, tabs, launch/progress, profile, real instance-manager signal, rounded resources and removed balance/old copy in its tested checks
-- Real `Application` / `MainWindow` integration: **24/25 checks passed** in the latest run. Covered include original Prism manager, **left-drag rectangle + Ctrl + Shift + release**, news, real Prism settings/accounts, release content and safe restoration. **One check remains failed:** `real Fantasy surface corners transparent, not system grey`.
-- Managed Java: real uncached Prism downloads of Temurin JRE **8, 17, 21**; SHA-256; extraction; `java.exe`; `javaw.exe`; x64 `amd64`; JavaChecker; relevant negatives; **missing JavaCheck.jar completion**. Runtime versions observed include `1.8.0_514`, `17.0.21.1`, `21.0.13.1`. Full machine-readable evidence was retained locally.
-- Clean portable packaging: **PASS**; all required runtime/helper files checked; no test accounts/instances/configuration; archive generated.
-- Portable re-extract smoke: required artifact checks are run separately; no private runtime data is included.
+Completed on Windows x64 / Qt 6.8.3 against the final original source tree:
+
+- Clean Release rebuild (`--clean-first`): **487/487 steps, PASS**.
+- Full `CTest`: **24/24 PASS** after the clean build.
+- `IconImage`: **24/24 PASS**, including PNG/JPEG/BMP/GIF, first animated GIF/WebP frames, static WebP, 10-bit AVIF, SVG, bounds, padding/alpha, atomic writes, invalid/stale/legacy cache recovery, reuse, fallbacks, redirects, retries, deduplication and concurrency.
+- Real shared-model icon smoke: **88/88 PASS**. Ten Modrinth mods and ten Modrinth modpacks; ten public CurseForge samples exercised through both the resource and pack list models. These are **30 public samples / 40 model records**, not forty different projects or a full catalogue guarantee. CurseForge samples came from public widget metadata; this does not test authenticated CurseForge search or downloads.
+- Independent on-disk audit: **40 valid 96×96 RGBA8 PNG files**, URL SHA-256 keys, valid chunk CRCs/scanlines; forty successful HTTP/decode records, including two WebP responses labelled `image/png`. Both suggested-instance-icon callbacks returned validated PNG paths.
+- Real `Application` / `MainWindow`: **24/25 PASS** after the clean build. Original Prism manager, **left-drag rectangle + Ctrl + Shift + release**, news and real settings/accounts dialogs passed. **Still failed:** `real Fantasy surface corners transparent, not system grey`. Standalone corner tests do not override this result.
+- Earlier managed Java checks covered Temurin JRE **8/17/21**, checksums, extraction, `java.exe`/`javaw.exe`, x64, JavaChecker and negative cases including missing `JavaCheck.jar`. They were not repeated for this icon-only patch and are not Minecraft launches.
+- **Current-patch portable packaging, runtime deployment and fresh re-extraction are unverified.** Packaging and release assets were not modified during this update.
+
+Reproduction instructions and limitations: [`tests/fantasy/icons/README.md`](tests/fantasy/icons/README.md).
 
 Not verified: actual Minecraft launch on a ready instance, official server access, modpack compatibility, pixel-perfect screenshot matching, or every possible Java error. No claim is made that a successful JavaChecker result proves Minecraft itself starts.
 
-The runtime portable ZIP is built from this source with `Package-Fantasy.ps1`. Build outputs, tests, user data, secrets, temporary checkouts and generated caches are intentionally excluded from source distribution.
+`Package-Fantasy.ps1` can produce a new portable ZIP when explicitly invoked.
+Source distributions include test source/fixtures, but exclude build outputs,
+test-run data, user data, secrets and generated caches. This update also restores
+pre-existing build-required source files and bundled icon resources omitted from
+the earlier repository snapshot; it does not change their contents or licenses.

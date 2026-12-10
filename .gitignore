@@ -28,6 +28,10 @@ compile_commands.json
 build
 /build-*
 
+# Disposable Fantasy integration-test outputs (never source fixtures)
+/fantasy-icon-tests/
+/fantasy-app-tests/
+
 # Install dirs
 install
 /install-*

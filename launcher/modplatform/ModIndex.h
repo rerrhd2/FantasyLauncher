@@ -300,6 +300,7 @@ struct IndexedPack {
     QList<ModpackAuthor> authors;
     QString logoName;
     QString logoUrl;
+    QStringList logoUrlFallbacks;
     QString websiteUrl;
     SideType side = SideType::NoSide;
 

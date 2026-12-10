@@ -190,6 +190,10 @@ set(ICONS_SOURCES
     # Icons System and related code
     icons/IconUtils.h
     icons/IconUtils.cpp
+    icons/IconImage.h
+    icons/IconImage.cpp
+    icons/RemoteIconCache.h
+    icons/RemoteIconCache.cpp
 )
 
 # Support for Minecraft instances and launch
@@ -1278,6 +1282,10 @@ target_link_libraries(Launcher_logic
     Qt${QT_VERSION_MAJOR}::Widgets
     Qt${QT_VERSION_MAJOR}::NetworkAuth
     Qt${QT_VERSION_MAJOR}::OpenGL
+    Qt${QT_VERSION_MAJOR}::Svg
+    WebP::webp
+    WebP::webpdemux
+    avif
     ${Launcher_QT_DBUS}
     ${Launcher_QT_LIBS}
 )

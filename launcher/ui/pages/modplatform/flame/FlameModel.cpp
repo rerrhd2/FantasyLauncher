@@ -1,6 +1,7 @@
 #include "FlameModel.h"
 #include <Json.h>
 #include "Application.h"
+#include "icons/RemoteIconCache.h"
 #include "modplatform/ModIndex.h"
 #include "modplatform/ResourceAPI.h"
 #include "modplatform/flame/FlameAPI.h"
@@ -49,11 +50,11 @@ QVariant ListModel::data(const QModelIndex& index, int role) const
             return pack->description;
         }
         case Qt::DecorationRole: {
-            if (m_logoMap.contains(pack->logoName)) {
-                return (m_logoMap.value(pack->logoName));
+            if (m_logoMap.contains(pack->logoUrl)) {
+                return (m_logoMap.value(pack->logoUrl));
             }
-            QIcon icon = QIcon::fromTheme("screenshot-placeholder");
-            ((ListModel*)this)->requestLogo(pack->logoName, pack->logoUrl);
+            QIcon icon = RemoteIconCache::placeholder();
+            const_cast<ListModel*>(this)->requestLogo(pack->logoName, pack->logoUrl, pack->logoUrlFallbacks);
             return icon;
         }
         case Qt::UserRole: {
@@ -91,7 +92,7 @@ void ListModel::logoLoaded(QString logo, QIcon out)
     m_loadingLogos.removeAll(logo);
     m_logoMap.insert(logo, out);
     for (int i = 0; i < m_modpacks.size(); i++) {
-        if (m_modpacks[i]->logoName == logo) {
+        if (m_modpacks[i]->logoUrl == logo) {
             emit dataChanged(createIndex(i, 0), createIndex(i, 0), { Qt::DecorationRole });
         }
     }
@@ -103,43 +104,36 @@ void ListModel::logoFailed(QString logo)
     m_loadingLogos.removeAll(logo);
 }
 
-void ListModel::requestLogo(QString logo, QString url)
+void ListModel::requestLogo(QString logo, QString url, const QStringList& fallbacks)
 {
-    if (m_loadingLogos.contains(logo) || m_failedLogos.contains(logo)) {
+    if (m_loadingLogos.contains(url) || m_failedLogos.contains(url) || url.isEmpty()) {
         return;
     }
 
-    MetaEntryPtr entry = APPLICATION->metacache()->resolveEntry("FlamePacks", QString("logos/%1").arg(logo));
-    auto job = new NetJob(QString("Flame Icon Download %1").arg(logo), APPLICATION->network());
-    job->setAskRetry(false);
-    job->addNetAction(Net::ApiRequest::makeCached(QUrl(url), entry));
-
-    auto fullPath = entry->getFullPath();
-    connect(job, &NetJob::succeeded, this, [this, logo, fullPath, job] {
-        job->deleteLater();
-        emit logoLoaded(logo, QIcon(fullPath));
-        if (m_waitingCallbacks.contains(logo)) {
-            m_waitingCallbacks.value(logo)(fullPath);
-        }
-    });
-
-    connect(job, &NetJob::failed, this, [this, logo, job] {
-        job->deleteLater();
-        emit logoFailed(logo);
-    });
-
-    job->start();
-
-    m_loadingLogos.append(logo);
+    m_loadingLogos.append(url);
+    RemoteIconCache::applicationInstance()->request("FlamePacks", RemoteIconCache::urls(url, fallbacks), this,
+                                                    [this, url](const auto& result) {
+                                                        if (result.image.isNull())
+                                                            logoFailed(url);
+                                                        else
+                                                            logoLoaded(url, QIcon(QPixmap::fromImage(result.image)));
+                                                    }, logo);
 }
 
 void ListModel::getLogo(const QString& logo, const QString& logoUrl, LogoCallback callback)
 {
-    if (m_logoMap.contains(logo)) {
-        callback(APPLICATION->metacache()->resolveEntry("FlamePacks", QString("logos/%1").arg(logo))->getFullPath());
-    } else {
-        requestLogo(logo, logoUrl);
+    QStringList fallbacks;
+    for (const auto& pack : m_modpacks) {
+        if (pack->logoUrl == logoUrl) {
+            fallbacks = pack->logoUrlFallbacks;
+            break;
+        }
     }
+    RemoteIconCache::applicationInstance()->request("FlamePacks", RemoteIconCache::urls(logoUrl, fallbacks), this,
+                                                    [callback](const auto& result) {
+                                                        if (!result.path.isEmpty())
+                                                            callback(result.path);
+                                                    }, logo);
 }
 
 Qt::ItemFlags ListModel::flags(const QModelIndex& index) const
@@ -243,6 +237,7 @@ void ListModel::searchWithTerm(const QString& term, int sort, std::shared_ptr<Mo
     }
     beginResetModel();
     m_modpacks.clear();
+    m_failedLogos.clear();
     endResetModel();
     m_searchState = None;
 

@@ -38,6 +38,11 @@ Result<> loadIndexedPack(ModPlatform::IndexedPack& pack, const QJsonObject& obj)
     if (pack.logoUrl.isEmpty()) {
         pack.logoUrl = logo["url"].toString();
     }
+    pack.logoUrlFallbacks.clear();
+    const auto originalUrl = logo["url"].toString();
+    if (!originalUrl.isEmpty() && originalUrl != pack.logoUrl) {
+        pack.logoUrlFallbacks.append(originalUrl);
+    }
 
     auto authors = obj["authors"].toArray();
     if (!authors.isEmpty()) {

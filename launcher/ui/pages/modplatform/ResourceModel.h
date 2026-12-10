@@ -127,7 +127,6 @@ class ResourceModel : public QAbstractListModel {
     // Job for fetching versions and extra info on existing entries
     ConcurrentTask m_currentInfoJob;
 
-    shared_qobject_ptr<NetJob> m_currentIconJob;
     QSet<QUrl> m_currentlyRunningIconActions;
     QSet<QUrl> m_failedIconActions;
 

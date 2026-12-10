@@ -141,6 +141,16 @@ Result<> loadIndexedPack(ModPlatform::IndexedPack& pack, const QJsonObject& obj)
     pack.description = obj["description"].toString("");
 
     pack.logoUrl = obj["icon_url"].toString("");
+    pack.logoUrlFallbacks.clear();
+    // Some API/proxy responses expose an icon object instead. Never use the
+    // project's top-level `url`, which is a web page rather than an image.
+    const auto icon = obj["icon"].toObject();
+    for (const auto& fallback : { obj["thumbnailUrl"].toString(), icon["thumbnailUrl"].toString(), icon["url"].toString() }) {
+        if (!fallback.isEmpty() && fallback != pack.logoUrl && !pack.logoUrlFallbacks.contains(fallback))
+            pack.logoUrlFallbacks.append(fallback);
+    }
+    if (pack.logoUrl.isEmpty() && !pack.logoUrlFallbacks.isEmpty())
+        pack.logoUrl = pack.logoUrlFallbacks.takeFirst();
     pack.logoName = QString("%1.%2").arg(obj["slug"].toString(), QFileInfo(QUrl(pack.logoUrl).fileName()).suffix());
 
     if (obj.contains("author")) {

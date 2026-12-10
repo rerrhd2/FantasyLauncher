@@ -53,14 +53,13 @@ class ListModel : public QAbstractListModel {
     void searchRequestForOneSucceeded(ModPlatform::IndexedPack::Ptr);
 
    private:
-    void requestLogo(QString file, QString url);
+    void requestLogo(QString file, QString url, const QStringList& fallbacks = {});
 
    private:
     QList<ModPlatform::IndexedPack::Ptr> m_modpacks;
     QStringList m_failedLogos;
     QStringList m_loadingLogos;
     LogoMap m_logoMap;
-    QMap<QString, LogoCallback> m_waitingCallbacks;
 
     QString m_currentSearchTerm;
     int m_currentSort = 0;

@@ -26,6 +26,7 @@ set(TEST_SOURCES
     CatPack_test.cpp
     XmlLogs_test.cpp
     Commandline_test.cpp
+    IconImage_test.cpp
 )
 
 # NOTE(@getchoo): Very funny way of aliasing the Qt generated `main` test functions to respective filenames
@@ -44,6 +45,9 @@ target_link_libraries(LauncherTests PRIVATE Launcher_logic Qt${QT_VERSION_MAJOR}
 # disposable data folder, so it cannot touch a user's accounts or instances.
 add_executable(FantasyAppSmoke fantasy/core/FantasyAppSmoke.cpp)
 target_link_libraries(FantasyAppSmoke PRIVATE Launcher_logic Qt${QT_VERSION_MAJOR}::Test)
+
+add_executable(FantasyIconSmoke fantasy/icons/FantasyIconSmoke.cpp)
+target_link_libraries(FantasyIconSmoke PRIVATE Launcher_logic Qt${QT_VERSION_MAJOR}::Test)
 
 # Add back some stuff ECMAddTests would (https://api.kde.org/ecm/module/ECMAddTests.html)
 ecm_mark_as_test(LauncherTests)

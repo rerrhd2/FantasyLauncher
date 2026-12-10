@@ -20,6 +20,20 @@
       "name": "libqrencode",
       "default-features": false
     },
+    {
+      "name": "libavif",
+      "default-features": false,
+      "features": [
+        "dav1d"
+      ]
+    },
+    {
+      "name": "libwebp",
+      "default-features": false,
+      "features": [
+        "simd"
+      ]
+    },
     "tomlplusplus",
     "zlib"
   ]

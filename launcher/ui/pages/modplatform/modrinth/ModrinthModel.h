@@ -94,7 +94,7 @@ class ModpackListModel : public QAbstractListModel {
     void performPaginatedSearch();
 
    protected:
-    void requestLogo(const QString& logo, const QString& url);
+    void requestLogo(const QString& logo, const QString& url, const QStringList& fallbacks = {});
 
    protected:
     ModrinthPage* m_parent;
@@ -102,7 +102,6 @@ class ModpackListModel : public QAbstractListModel {
     QList<ModPlatform::IndexedPack::Ptr> m_modpacks;
 
     LogoMap m_logoMap;
-    QMap<QString, LogoCallback> m_waitingCallbacks;
     QStringList m_failedLogos;
     QStringList m_loadingLogos;
 

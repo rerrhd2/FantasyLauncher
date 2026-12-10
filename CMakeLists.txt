@@ -328,6 +328,7 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
             Network
             NetworkAuth
             OpenGL
+            Svg
             Test
             Widgets
             Xml
@@ -349,6 +350,8 @@ if(Launcher_QT_VERSION_MAJOR EQUAL 6)
 endif()
 
 find_package(cmark REQUIRED)
+find_package(WebP CONFIG REQUIRED)
+find_package(libavif CONFIG REQUIRED)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(PkgConfig REQUIRED)
