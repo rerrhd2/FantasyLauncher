@@ -92,10 +92,18 @@ int main(int argc, char** argv)
             // grab()'s outermost pixels can hit its scrollbars. Check the actual
             // Fantasy surface's own rounded corners and the parent side paint.
             const QImage homeImage = home->grab().toImage();
+            // Configuration checks do not replace the rendered-alpha check.
+            // Keep the latter visible even when normal desktop compositing
+            // looks correct; its earlier failure has not been resolved.
             check(homeImage.pixelColor(0, 0).alpha() == 0 && homeImage.pixelColor(homeImage.width() - 1, 0).alpha() == 0 &&
                       homeImage.pixelColor(0, homeImage.height() - 1).alpha() == 0 &&
                       homeImage.pixelColor(homeImage.width() - 1, homeImage.height() - 1).alpha() == 0,
                   "real Fantasy surface corners transparent, not system grey");
+            check(main->testAttribute(Qt::WA_TranslucentBackground) && !main->autoFillBackground() &&
+                      !home->autoFillBackground() && !scroll->autoFillBackground() && !scroll->viewport()->autoFillBackground(),
+                  "real window and Fantasy surface configured for transparent rounded corners");
+            auto* hero = home->findChild<QWidget*>("fantasyHero");
+            check(hero && hero->accessibleName() == QStringLiteral("Fantasy Launcher 1.1"), "Fantasy 1.1 release badge and accessible name");
             check(homeImage.pixelColor(0, homeImage.height() / 2) == QColor("#08080A"), "real Fantasy side background");
             check(main->grab().save(QDir(dataPath).filePath("qt-real-home.png")), "save real Qt home screenshot");
             check(home->grab().save(QDir(dataPath).filePath("qt-real-home-surface.png")), "save rounded Fantasy surface");

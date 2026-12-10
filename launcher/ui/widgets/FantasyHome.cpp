@@ -89,7 +89,7 @@ public:
     explicit HeroCard(QWidget* parent) : QWidget(parent), m_art(":/fantasy/hero.png")
     {
         setObjectName("fantasyHero");
-        setAccessibleName(QStringLiteral("Fantasy Launcher 1.0"));
+        setAccessibleName(QStringLiteral("Fantasy Launcher 1.1"));
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
         setMinimumHeight(220);
     }
@@ -120,7 +120,7 @@ protected:
         p.drawRoundedRect(badge, 16, 16);
         p.setPen(Qt::white);
         p.setFont(textFont(16, QFont::DemiBold));
-        p.drawText(badge, Qt::AlignCenter, "1.0");
+        p.drawText(badge, Qt::AlignCenter, "1.1");
     }
 
 private:

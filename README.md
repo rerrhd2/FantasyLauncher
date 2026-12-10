@@ -1,10 +1,10 @@
-# Fantasy Launcher 1.0
+# Fantasy Launcher 1.1
 
 **Fantasy Launcher** is a Fantasy-themed redesign of the real **Prism Launcher 12** Qt/C++ core. It preserves Prism’s original instance manager, instance groups, mods, import/export, accounts, Java settings, launch pipeline and task progress. It is not an Electron demo and it does not replace Minecraft, Prism authentication, account storage, or license checks.
 
 - **Platform:** Windows x64
 - **Internal compatibility:** `prismlauncher.exe`, `prismlauncher.cfg`, Prism instance/core names remain unchanged
-- **Release:** `v1.0.0` / `Fantasy Launcher 1.0`
+- **Release:** `v1.1.0` / `Fantasy Launcher 1.1`
 - **Portable download:** `FantasyLauncher-Portable.zip`
 - **Source download:** `FantasyLauncher-Source.zip`, or the repository source
 - **License:** GPL-3.0; existing Prism, MultiMC, PolyMC and third-party notices are preserved in `LICENSE` and `COPYING.md`
@@ -118,26 +118,27 @@ Desktop\FantasyLauncher-Portable.zip.sha256
 
 ## Current source verification — 2026-12-10
 
-The shared icon patch is in the source branch. **The existing `v1.0.0` release
-assets have not been rebuilt or replaced with this patch.** Do not assume the
-downloadable portable ZIP contains the current source fixes.
+Release `v1.1.0` includes the shared Modrinth/CurseForge icon pipeline and the
+corresponding native decoder dependencies in its portable package.
 
-Completed on Windows x64 / Qt 6.8.3 against the final original source tree:
+The shared icon patch was verified on Windows x64 / Qt 6.8.3 against the original
+source tree before the final 1.1 badge/documentation changes. These results are
+not a new full verification of every final release file:
 
 - Clean Release rebuild (`--clean-first`): **487/487 steps, PASS**.
 - Full `CTest`: **24/24 PASS** after the clean build.
 - `IconImage`: **24/24 PASS**, including PNG/JPEG/BMP/GIF, first animated GIF/WebP frames, static WebP, 10-bit AVIF, SVG, bounds, padding/alpha, atomic writes, invalid/stale/legacy cache recovery, reuse, fallbacks, redirects, retries, deduplication and concurrency.
 - Real shared-model icon smoke: **88/88 PASS**. Ten Modrinth mods and ten Modrinth modpacks; ten public CurseForge samples exercised through both the resource and pack list models. These are **30 public samples / 40 model records**, not forty different projects or a full catalogue guarantee. CurseForge samples came from public widget metadata; this does not test authenticated CurseForge search or downloads.
 - Independent on-disk audit: **40 valid 96×96 RGBA8 PNG files**, URL SHA-256 keys, valid chunk CRCs/scanlines; forty successful HTTP/decode records, including two WebP responses labelled `image/png`. Both suggested-instance-icon callbacks returned validated PNG paths.
-- Real `Application` / `MainWindow`: **24/25 PASS** after the clean build. Original Prism manager, **left-drag rectangle + Ctrl + Shift + release**, news and real settings/accounts dialogs passed. **Still failed:** `real Fantasy surface corners transparent, not system grey`. Standalone corner tests do not override this result.
+- Last recorded real `Application` / `MainWindow` run: **24/25 PASS**. Original Prism manager, **left-drag rectangle + Ctrl + Shift + release**, news and real settings/accounts dialogs passed. The strict rendered-corner alpha check failed and remains in the test source; the cause has not been established. The user reports transparent corners on the normal desktop, but this is not an independent automated pass. The final badge/configuration test-source additions have not been rerun.
 - Earlier managed Java checks covered Temurin JRE **8/17/21**, checksums, extraction, `java.exe`/`javaw.exe`, x64, JavaChecker and negative cases including missing `JavaCheck.jar`. They were not repeated for this icon-only patch and are not Minecraft launches.
-- **Current-patch portable packaging, runtime deployment and fresh re-extraction are unverified.** Packaging and release assets were not modified during this update.
+- Release packaging uses the already-built 1.1 executable, without another compilation. Package integrity, required runtime/helper files, clean staging and fresh-extraction startup are checked separately from the earlier full source test campaign. No accounts, settings, instances, cache or managed Java are bundled.
 
 Reproduction instructions and limitations: [`tests/fantasy/icons/README.md`](tests/fantasy/icons/README.md).
 
 Not verified: actual Minecraft launch on a ready instance, official server access, modpack compatibility, pixel-perfect screenshot matching, or every possible Java error. No claim is made that a successful JavaChecker result proves Minecraft itself starts.
 
-`Package-Fantasy.ps1` can produce a new portable ZIP when explicitly invoked.
+The portable ZIP and checksum are attached to the `v1.1.0` release.
 Source distributions include test source/fixtures, but exclude build outputs,
 test-run data, user data, secrets and generated caches. This update also restores
 pre-existing build-required source files and bundled icon resources omitted from

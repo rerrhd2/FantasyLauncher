@@ -55,6 +55,7 @@ int main(int argc, char** argv)
         auto* stack = home.findChild<QStackedWidget*>("fantasyPages");
         auto* launch = button("fantasyLaunch");
         check(home.size() == QSize(1040, 640), "1040x640 window");
+        check(home.findChild<QWidget*>("fantasyHero")->accessibleName() == QStringLiteral("Fantasy Launcher 1.1"), "Fantasy 1.1 hero badge");
         check(home.findChild<QWidget*>("fantasyHeader")->height() == 56, "56px header");
         check(home.findChild<QWidget*>("fantasyRightColumn")->width() == 310, "310px right column");
         check(home.findChild<QWidget*>("fantasyPromo")->height() == 235, "235px promo");
